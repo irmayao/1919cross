@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FUTT的SCHUMANN大九九乘法表｜语音答题（闯关+倒计时+语音反馈+计时）</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a33; --text:#eef2ff; --muted:#b6c2ff; --ok:#34d399; --bad:#fb7185; --accent:#60a5fa; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: radial-gradient(1000px 500px at 20% 10%, #1b2a6a55, transparent 60%),
+                  radial-gradient(800px 400px at 80% 20%, #2563eb33, transparent 55%),
+                  var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 18px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    @media (max-width: 860px){ .grid{ grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(180deg, #141c39, #0f1630);
+      border: 1px solid #26346a;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    h1 { margin: 0 0 10px; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    label { font-size: 14px; color: var(--muted); }
+    select, input[type="text"] {
+      background: #0b1330; border: 1px solid #2a3a78; color: var(--text);
+      border-radius: 12px; padding: 10px 12px; font-size: 16px;
+      outline: none;
+    }
+    input[type="text"]{ width: min(320px, 100%); }
+    .btn {
+      border: 1px solid #2a3a78; background: #101a3a; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 15px;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select: none;
+    }
+    .btn:hover { background: #142151; border-color: #3a53b6; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: #12315f; border-color: #3b82f6; }
+    .btn.primary:hover { background: #143a73; }
+    .btn.good { border-color: #34d399; }
+    .btn.bad { border-color: #fb7185; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .big {
+      font-size: 52px; font-weight: 800; letter-spacing: 1px; margin: 10px 0 8px;
+      display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 999px;
+      background: #0b1330; border: 1px solid #2a3a78; color: var(--muted);
+      font-size: 13px;
+    }
+    .status { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px solid #2a3a78; background: #0b1330; }
+    .status.ok { border-color: rgba(52,211,153,.7); }
+    .status.bad { border-color: rgba(251,113,133,.7); }
+    .status .title { font-weight: 700; margin-bottom: 4px; }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .divider { height: 1px; background: #26346a; margin: 14px 0; }
+    .score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .score3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 560px){ .score3{ grid-template-columns: 1fr; } }
+    .score .box, .score3 .box { background: #0b1330; border: 1px solid #2a3a78; border-radius: 14px; padding: 12px; }
+    .score .num, .score3 .num { font-size: 26px; font-weight: 800; }
+    .hint { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .mic { display: inline-flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; background: #334155; box-shadow: 0 0 0 rgba(96,165,250,.0); }
+    .dot.on { background: var(--accent); animation: pulse 1.1s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(96,165,250,.35); } 70% { box-shadow: 0 0 0 10px rgba(96,165,250,0); } 100% { box-shadow: 0 0 0 0 rgba(96,165,250,0); } }
+    .toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 12px;
+      background: #0b1330; border: 1px solid #2a3a78; color: var(--muted);
+      font-size: 13px;
+    }
+    .toggle input { transform: scale(1.1); }
+
+    /* 弹窗 */
+    .modal {
+      position: fixed; inset: 0; display: none;
+      background: rgba(0,0,0,.55);
+      align-items: center; justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .modal .panel {
+      width: min(520px, 100%);
+      background: linear-gradient(180deg, #151f41, #0f1630);
+      border: 1px solid #2a3a78;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.45);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 20px; }
+    .modal .ans {
+      font-size: 34px; font-weight: 900; margin: 10px 0 12px;
+    }
+    .modal .small { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" style="margin-bottom:14px;">
+      <h1>FUTT.SCHUMANN大九九乘法表｜语音答题（闯关+倒计时+语音+计时）</h1>
+      <div class="sub">
+        ✅ 答对自动下一题；❌ 答错弹窗显示正确答案并停表；🏁 10题闯关可开启每题倒计时。
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- 左侧 -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <span class="pill">题目范围
+              <select id="maxN">
+                <option value="9" selected>1 ～ 9</option>
+                <option value="19">1 ～ 19</option>
+              </select>
+            </span>
+
+            <span class="pill">出题模式
+              <select id="mode">
+                <option value="big" selected>大九九（不省略交换律，a×b都随机）</option>
+                <option value="small">小九九（利用交换律，保证 a ≤ b）</option>
+              </select>
+            </span>
+
+            <span class="toggle" title="答题后语音提示">
+              <input type="checkbox" id="ttsOn" checked />
+              <span>语音提示</span>
+            </span>
+
+            <span class="pill">闯关倒计时
+              <select id="countdown">
+                <option value="0">关闭</option>
+                <option value="10" selected>10 秒</option>
+                <option value="15">15 秒</option>
+                <option value="20">20 秒</option>
+                <option value="30">30 秒</option>
+              </select>
+            </span>
+
+            <span class="pill">语音状态：<span class="mono" id="ttsStatus">检测中…</span></span>
+          </div>
+
+          <div class="row">
+            <button class="btn primary" id="btnStartChallenge">🏁 开始10题闯关</button>
+            <button class="btn" id="btnExitChallenge" disabled>↩️ 退出闯关</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <span class="pill">本题计时：<span class="mono" id="timerLive">00:00.0</span></span>
+          <span class="pill">本题用时：<span class="mono" id="timerLast">—</span></span>
+          <span class="pill">闯关进度：<span class="mono" id="progress">—</span></span>
+          <span class="pill">倒计时：<span class="mono" id="cdLive">—</span></span>
+          <button class="btn" id="btnTestTTS">🔊 测试语音</button>
+        </div>
+
+        <div class="big">
+          <span class="mono" id="question">— × — = ?</span>
+        </div>
+
+        <div class="row" style="margin: 10px 0;">
+          <label for="answer">你的答案：</label>
+          <input id="answer" type="text" inputmode="numeric" placeholder="也可以手动输入数字" />
+          <button class="btn good" id="btnSubmit">✅ 提交</button>
+          <button class="btn" id="btnReveal">👀 看正确答案</button>
+          <button class="btn primary" id="btnNext" disabled>➡️ 下一题</button>
+        </div>
+
+        <div class="row" style="margin-top:6px;">
+          <button class="btn" id="btnMic">
+            <span class="mic"><span class="dot" id="micDot"></span>🎤 开始语音</span>
+          </button>
+          <button class="btn" id="btnStop">⏹ 停止</button>
+          <span class="muted" id="micInfo">（需允许麦克风权限；建议用 Chrome）</span>
+        </div>
+
+        <div class="status" id="feedback">
+          <div class="title">等待出题…</div>
+          <div class="muted">点击“开始10题闯关”或先出题练习。</div>
+          <div class="divider"></div>
+          <div class="hint">识别内容：<span class="mono" id="heard">—</span></div>
+        </div>
+
+        <div class="score">
+          <div class="box">
+            <div class="muted">已做题数</div>
+            <div class="num" id="total">0</div>
+          </div>
+          <div class="box">
+            <div class="muted">答对题数</div>
+            <div class="num" id="correct">0</div>
+          </div>
+        </div>
+
+        <div class="score3">
+          <div class="box">
+            <div class="muted">累计用时</div>
+            <div class="num mono" id="timeTotal">00:00.0</div>
+          </div>
+          <div class="box">
+            <div class="muted">平均用时</div>
+            <div class="num mono" id="timeAvg">—</div>
+          </div>
+          <div class="box">
+            <div class="muted">最快用时</div>
+            <div class="num mono" id="timeBest">—</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="hint">
+          提醒：闯关模式下，答对会自动下一题；答错/超时会弹窗显示答案并停表，点“下一题”继续。
+        </div>
+      </div>
+
+      <!-- 右侧 -->
+      <div class="card">
+        <div class="pill">快速说明</div>
+        <div style="height:10px;"></div>
+        <div class="hint">
+          <ol>
+            <li>点 <b>🏁 开始10题闯关</b>（或直接练习）。</li>
+            <li>点 <b>🎤 开始语音</b> 说答案，再点 <b>✅ 提交</b>。</li>
+            <li>若答错/超时，会弹窗显示正确答案，点 <b>➡️ 下一题</b> 继续。</li>
+          </ol>
+          <div class="divider"></div>
+          如果语音不出声：先点一次 <b>🔊 测试语音</b> 解锁/加载 voice。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 错题弹窗 -->
+  <div class="modal" id="modal">
+    <div class="panel">
+      <h2 id="modalTitle">正确答案</h2>
+      <div class="small" id="modalQ">—</div>
+      <div class="ans mono" id="modalAns">—</div>
+      <div class="small" id="modalTip">看一眼答案，下一题继续加油～</div>
+      <div class="row" style="justify-content:flex-end; margin-top:12px;">
+        <button class="btn" id="modalClose">我知道了</button>
+        <button class="btn primary" id="modalNext">➡️ 下一题</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ================== 全局状态 ==================
+  let a = null, b = null, ans = null;
+  let total = 0, correct = 0;
+
+  // 练习/闯关
+  let challengeActive = false;
+  const CHALLENGE_N = 10;
+
+  // 计时
+  let questionStart = null;
+  let timerInterval = null;
+  let totalSeconds = 0;
+  let bestSeconds = null;
+
+  // 闯关倒计时
+  let cdInterval = null;
+  let cdEndAt = null; // timestamp
+  let cdSeconds = 0;
+
+  // TTS
+  let chosenVoice = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  const questionEl = $("question");
+  const answerEl = $("answer");
+  const feedbackEl = $("feedback");
+  const heardEl = $("heard");
+  const totalEl = $("total");
+  const correctEl = $("correct");
+  const maxNEl = $("maxN");
+  const modeEl = $("mode");
+  const countdownEl = $("countdown");
+
+  const micDot = $("micDot");
+  const micInfo = $("micInfo");
+  const ttsOnEl = $("ttsOn");
+  const ttsStatusEl = $("ttsStatus");
+
+  const timerLiveEl = $("timerLive");
+  const timerLastEl = $("timerLast");
+  const timeTotalEl = $("timeTotal");
+  const timeAvgEl = $("timeAvg");
+  const timeBestEl = $("timeBest");
+
+  const progressEl = $("progress");
+  const cdLiveEl = $("cdLive");
+
+  const btnSubmit = $("btnSubmit");
+  const btnMic = $("btnMic");
+  const btnStop = $("btnStop");
+  const btnNext = $("btnNext");
+
+  // modal
+  const modal = $("modal");
+  const modalTitle = $("modalTitle");
+  const modalQ = $("modalQ");
+  const modalAns = $("modalAns");
+  const modalTip = $("modalTip");
+  const modalClose = $("modalClose");
+  const modalNext = $("modalNext");
+
+  // ================== 工具函数 ==================
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec)) return "—";
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    const mm = String(m).padStart(2, "0");
+    const ss = String(Math.floor(s)).padStart(2, "0");
+    const d = Math.floor((s - Math.floor(s)) * 10);
+    return `${mm}:${ss}.${d}`;
+  }
+
+  function setFeedback(title, detail, kind) {
+    feedbackEl.classList.remove("ok", "bad");
+    if (kind === "ok") feedbackEl.classList.add("ok");
+    if (kind === "bad") feedbackEl.classList.add("bad");
+    feedbackEl.querySelector(".title").textContent = title;
+    feedbackEl.querySelector(".muted").textContent = detail;
+  }
+
+  function updateScore() {
+    totalEl.textContent = String(total);
+    correctEl.textContent = String(correct);
+    timeTotalEl.textContent = formatTime(totalSeconds);
+    timeAvgEl.textContent = (total > 0) ? formatTime(totalSeconds / total) : "—";
+    timeBestEl.textContent = (bestSeconds === null) ? "—" : formatTime(bestSeconds);
+
+    if (!challengeActive) {
+      progressEl.textContent = "练习";
+    } else {
+      progressEl.textContent = `${Math.min(total + 1, CHALLENGE_N)}/${CHALLENGE_N}`;
+    }
+  }
+
+  function openModal({ title, q, ansText, tip }) {
+    modalTitle.textContent = title;
+    modalQ.textContent = q;
+    modalAns.textContent = ansText;
+    modalTip.textContent = tip || "看一眼答案，下一题继续加油～";
+    modal.style.display = "flex";
+  }
+  function closeModal() {
+    modal.style.display = "none";
+  }
+
+  function setNextEnabled(on) {
+    btnNext.disabled = !on;
+  }
+
+  // ================== 本题计时 ==================
+  function startTimer() {
+    stopTimer();
+    questionStart = Date.now();
+    timerLiveEl.textContent = "00:00.0";
+    timerInterval = setInterval(() => {
+      if (questionStart === null) return;
+      const sec = (Date.now() - questionStart) / 1000;
+      timerLiveEl.textContent = formatTime(sec);
+    }, 100);
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function finishTimerAndRecord() {
+    if (questionStart === null) return NaN;
+    const used = (Date.now() - questionStart) / 1000;
+    stopTimer();
+    questionStart = null;
+    timerLastEl.textContent = formatTime(used);
+    timerLiveEl.textContent = formatTime(used);
+    return used;
+  }
+
+  // ================== 倒计时 ==================
+  function stopCountdown() {
+    if (cdInterval) {
+      clearInterval(cdInterval);
+      cdInterval = null;
+    }
+    cdEndAt = null;
+    cdLiveEl.textContent = challengeActive ? "—" : "关闭";
+  }
+
+  function startCountdownIfNeeded() {
+    stopCountdown();
+    if (!challengeActive) {
+      cdLiveEl.textContent = "关闭";
+      return;
+    }
+    const v = parseInt(countdownEl.value, 10);
+    if (!v || v <= 0) {
+      cdLiveEl.textContent = "关闭";
+      return;
+    }
+    cdSeconds = v;
+    cdEndAt = Date.now() + v * 1000;
+    cdLiveEl.textContent = `${v}s`;
+
+    cdInterval = setInterval(() => {
+      const leftMs = cdEndAt - Date.now();
+      const left = Math.ceil(leftMs / 1000);
+      if (leftMs <= 0) {
+        cdLiveEl.textContent = "0s";
+        stopCountdown();
+        // 超时算错：直接结算
+        onTimeout();
+        return;
+      }
+      cdLiveEl.textContent = `${left}s`;
+    }, 120);
+  }
+
+  // ================== 出题 ==================
+  function makeQuestion() {
+    const maxN = parseInt(maxNEl.value, 10);
+    const mode = modeEl.value;
+
+    let x = randInt(1, maxN);
+    let y = randInt(1, maxN);
+    if (mode === "small" && x > y) [x, y] = [y, x];
+
+    a = x; b = y; ans = a * b;
+
+    questionEl.textContent = `${a} × ${b} = ?`;
+    answerEl.value = "";
+    heardEl.textContent = "—";
+    timerLastEl.textContent = "—";
+    setNextEnabled(false);
+
+    setFeedback("等待作答…", challengeActive ? "闯关进行中：答对自动下一题；答错/超时会弹窗显示答案。" : "练习模式：提交后可继续下一题。", "neutral");
+    answerEl.focus();
+
+    startTimer();
+    startCountdownIfNeeded();
+
+    btnSubmit.disabled = false;
+    btnMic.disabled = false;
+  }
+
+  function nextQuestion() {
+    closeModal();
+
+    if (challengeActive && total >= CHALLENGE_N) {
+      endChallenge();
+      return;
+    }
+    makeQuestion();
+    updateScore();
+  }
+
+  // ================== 中文数字解析 ==================
+  function chineseToNumber(s) {
+    if (!s) return NaN;
+    s = s.replace(/两/g, "二").replace(/[^\u4e00-\u9fa5]/g, "");
+    const digitMap = { "零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+    const unitMap  = { "十":10,"百":100,"千":1000 };
+    if (s === "十") return 10;
+
+    let total = 0;
+    let current = 0;
+    for (const ch of s) {
+      if (ch in digitMap) current = digitMap[ch];
+      else if (ch in unitMap) {
+        const unit = unitMap[ch];
+        if (current === 0) current = 1;
+        total += current * unit;
+        current = 0;
+      }
+    }
+    return total + current;
+  }
+
+  function extractNumber(text) {
+    if (!text) return NaN;
+    const m = text.match(/-?\d+/);
+    if (m) return parseInt(m[0], 10);
+
+    const m2 = text.match(/[负\-]?[零一二两三四五六七八九十百千]+/);
+    if (m2) {
+      const seg = m2[0];
+      const neg = /^[-负]/.test(seg);
+      const n = chineseToNumber(seg.replace(/^[-负]/, ""));
+      return neg ? -n : n;
+    }
+    return NaN;
+  }
+
+  // ================== 语音合成（稳） ==================
+  function pickZhVoice(voices) {
+    if (!voices || !voices.length) return null;
+    const zh = voices.filter(v => (v.lang || "").toLowerCase().startsWith("zh"));
+    const zhCN = voices.filter(v => /zh[-_]?cn/i.test(v.lang || ""));
+    const pool = zhCN.length ? zhCN : (zh.length ? zh : voices);
+    const preferred = pool.find(v => /普通话|mandarin|zh-cn/i.test(v.name || ""));
+    return preferred || pool[0] || voices[0] || null;
+  }
+
+  function ensureVoicesReady(cb) {
+    if (!("speechSynthesis" in window)) { cb([]); return; }
+    const tryGet = () => window.speechSynthesis.getVoices?.() || [];
+    const v0 = tryGet();
+    if (v0.length) { cb(v0); return; }
+
+    let done = false;
+    const handler = () => {
+      if (done) return;
+      const v = tryGet();
+      if (v.length) {
+        done = true;
+        window.speechSynthesis.removeEventListener("voiceschanged", handler);
+        cb(v);
+      }
+    };
+    window.speechSynthesis.addEventListener("voiceschanged", handler);
+    setTimeout(() => {
+      if (done) return;
+      const v = tryGet();
+      done = true;
+      window.speechSynthesis.removeEventListener("voiceschanged", handler);
+      cb(v);
+    }, 1200);
+  }
+
+  function refreshTTSStatus() {
+    if (!("speechSynthesis" in window)) {
+      ttsStatusEl.textContent = "不支持 SpeechSynthesis";
+      return;
+    }
+    ensureVoicesReady((voices) => {
+      if (!voices.length) {
+        ttsStatusEl.textContent = "未加载到语音（点“测试语音”）";
+        chosenVoice = null;
+        return;
+      }
+      chosenVoice = pickZhVoice(voices);
+      ttsStatusEl.textContent = chosenVoice ? `可用：${chosenVoice.name} (${chosenVoice.lang})` : "可用（未选到voice）";
+    });
+  }
+
+  function speak(text) {
+    if (!ttsOnEl.checked) return;
+    if (!("speechSynthesis" in window)) return;
+
+    stopMic(true); // 先停识别更稳
+
+    ensureVoicesReady((voices) => {
+      if (!voices.length) { refreshTTSStatus(); return; }
+      if (!chosenVoice) chosenVoice = pickZhVoice(voices);
+
+      try { window.speechSynthesis.cancel(); } catch(e) {}
+      try { window.speechSynthesis.resume(); } catch(e) {}
+
+      const u = new SpeechSynthesisUtterance(text);
+      if (chosenVoice) { u.voice = chosenVoice; u.lang = chosenVoice.lang || "zh-CN"; }
+      else u.lang = "zh-CN";
+      u.rate = 1.0; u.pitch = 1.0; u.volume = 1.0;
+
+      try { window.speechSynthesis.speak(u); } catch(e) {}
+      refreshTTSStatus();
+    });
+  }
+
+  // ================== 结算/自动下一题/弹窗 ==================
+  function recordTimeOnce() {
+    const used = finishTimerAndRecord();
+    stopCountdown();
+    if (Number.isFinite(used)) {
+      totalSeconds += used;
+      if (bestSeconds === null || used < bestSeconds) bestSeconds = used;
+    }
+  }
+
+  function endChallenge() {
+    challengeActive = false;
+    stopCountdown();
+    stopTimer();
+    setNextEnabled(false);
+    btnSubmit.disabled = true;
+    btnMic.disabled = true;
+
+    $("btnStartChallenge").disabled = false;
+    $("btnExitChallenge").disabled = true;
+
+    const msg = `闯关完成！你答对了 ${correct} / ${total} 题。`;
+    setFeedback("🏁 闯关完成！", msg, "ok");
+    openModal({
+      title: "🏁 闯关完成！",
+      q: msg,
+      ansText: `得分：${correct}/${total}`,
+      tip: "可以再来一局，或者切回练习模式～"
+    });
+  }
+
+  function afterCorrectAutoNext() {
+    if (challengeActive && total >= CHALLENGE_N) {
+      endChallenge();
+      return;
+    }
+    // 答对：0.8s 后自动下一题
+    setTimeout(() => {
+      if (challengeActive && total >= CHALLENGE_N) { endChallenge(); return; }
+      nextQuestion();
+    }, 800);
+  }
+
+  function onWrongShowModal(reasonText) {
+    const qText = `${a} × ${b} = ?`;
+    const ansText = `${a} × ${b} = ${ans}`;
+    openModal({
+      title: reasonText || "正确答案",
+      q: qText,
+      ansText,
+      tip: "看一眼答案，点“下一题”继续。"
+    });
+    setNextEnabled(true);
+    btnSubmit.disabled = true;   // 防止重复提交
+    btnMic.disabled = true;      // 防止继续说
+  }
+
+  function submit(isTimeout=false) {
+    if (ans === null) {
+      setFeedback("还没出题哦～", "请先开始闯关或先出题。", "bad");
+      return;
+    }
+
+    let n = NaN;
+    if (!isTimeout) {
+      const raw = answerEl.value.trim();
+      n = extractNumber(raw);
+      if (!Number.isFinite(n)) {
+        setFeedback("没识别到数字", "请再说一遍，或直接输入数字（例如 24）。", "bad");
+        return;
+      }
+    }
+
+    // 记录时间 + 计入总数
+    recordTimeOnce();
+    total += 1;
+
+    if (!isTimeout && n === ans) {
+      correct += 1;
+      setFeedback("✅ 正确！", `${a} × ${b} = ${ans}（答对自动下一题）`, "ok");
+      speak("恭喜你，曼宝贝");
+      updateScore();
+      afterCorrectAutoNext();
+      return;
+    }
+
+    // 错误或超时
+    setFeedback("❌ 不对哦～", `正确答案：${a} × ${b} = ${ans}`, "bad");
+    speak("加油，曼小宝看看答案吧");
+    updateScore();
+
+    onWrongShowModal(isTimeout ? "⏰ 时间到！看答案吧" : "❌ 看看正确答案");
+  }
+
+  function onTimeout() {
+    // 超时：直接当错处理
+    submit(true);
+  }
+
+  function reveal() {
+    if (ans === null) {
+      setFeedback("还没出题哦～", "请先开始闯关或先出题。", "bad");
+      return;
+    }
+    setFeedback("👀 正确答案", `${a} × ${b} = ${ans}`, "neutral");
+  }
+
+  // ================== 语音识别 ==================
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+
+  function setListening(on) {
+    micDot.classList.toggle("on", on);
+    btnMic.classList.toggle("primary", on);
+    micInfo.textContent = on ? "正在听…请说出答案" : "（需允许麦克风权限；建议用 Chrome）";
+  }
+
+  function setupRecognizer() {
+    if (!SpeechRecognition) {
+      btnMic.disabled = true;
+      btnStop.disabled = true;
+      return;
+    }
+    rec = new SpeechRecognition();
+    rec.lang = "zh-CN";
+    rec.interimResults = true;
+    rec.continuous = false;
+
+    rec.onstart = () => setListening(true);
+    rec.onend = () => setListening(false);
+
+    rec.onerror = (e) => {
+      setListening(false);
+      setFeedback("语音识别出错", `错误：${e.error || "unknown"}。可尝试刷新或手动输入。`, "bad");
+    };
+
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      transcript = transcript.trim();
+      heardEl.textContent = transcript || "—";
+
+      const n = extractNumber(transcript);
+      if (Number.isFinite(n)) answerEl.value = String(n);
+      else if (transcript) answerEl.value = transcript;
+    };
+  }
+
+  function startMic() {
+    if (!rec) return;
+    if (ans === null) nextQuestion();
+    try { rec.start(); } catch (e) {}
+  }
+
+  function stopMic(force=false) {
+    if (!rec) return;
+    try { force ? rec.abort() : rec.stop(); } catch (e) {}
+  }
+
+  // ================== 闯关控制 ==================
+  function resetSession() {
+    total = 0;
+    correct = 0;
+    totalSeconds = 0;
+    bestSeconds = null;
+
+    timerLastEl.textContent = "—";
+    timerLiveEl.textContent = "00:00.0";
+    heardEl.textContent = "—";
+    answerEl.value = "";
+
+    btnSubmit.disabled = false;
+    btnMic.disabled = false;
+    setNextEnabled(false);
+
+    updateScore();
+  }
+
+  function startChallenge() {
+    challengeActive = true;
+    resetSession();
+
+    $("btnStartChallenge").disabled = true;
+    $("btnExitChallenge").disabled = false;
+
+    setFeedback("🏁 闯关开始！", "共 10 题：答对自动下一题；答错/超时弹窗看答案。", "neutral");
+    nextQuestion();
+  }
+
+  function exitChallenge() {
+    challengeActive = false;
+    stopCountdown();
+    stopTimer();
+    closeModal();
+    setNextEnabled(false);
+
+    $("btnStartChallenge").disabled = false;
+    $("btnExitChallenge").disabled = true;
+
+    setFeedback("已退出闯关", "现在是练习模式。你可以点击“下一题”继续练习。", "neutral");
+    cdLiveEl.textContent = "关闭";
+    progressEl.textContent = "练习";
+
+    // 退出后允许继续练习
+    btnSubmit.disabled = false;
+    btnMic.disabled = false;
+    if (ans === null) makeQuestion();
+  }
+
+  // ================== 事件绑定 ==================
+  $("btnStartChallenge").addEventListener("click", startChallenge);
+  $("btnExitChallenge").addEventListener("click", exitChallenge);
+
+  $("btnSubmit").addEventListener("click", () => submit(false));
+  $("btnReveal").addEventListener("click", reveal);
+  $("btnNext").addEventListener("click", () => {
+    btnSubmit.disabled = false;
+    btnMic.disabled = false;
+    nextQuestion();
+  });
+
+  btnMic.addEventListener("click", startMic);
+  btnStop.addEventListener("click", () => stopMic(false));
+
+  // 弹窗按钮
+  modalClose.addEventListener("click", () => {
+    closeModal();
+    // 仍停留在本题“已结束”状态，等待点“下一题”
+  });
+  modalNext.addEventListener("click", () => {
+    btnSubmit.disabled = false;
+    btnMic.disabled = false;
+    nextQuestion();
+  });
+
+  // 点击遮罩不关闭（防误触）
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) { /* ignore */ }
+  });
+
+  // 测试语音
+  $("btnTestTTS").addEventListener("click", () => {
+    refreshTTSStatus();
+    speak("语音测试成功");
+  });
+
+  answerEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submit(false);
+  });
+
+  // 倒计时选择变化：只在闯关时下题生效，这里刷新显示即可
+  countdownEl.addEventListener("change", () => {
+    if (!challengeActive) cdLiveEl.textContent = "关闭";
+  });
+
+  // ================== 初始化 ==================
+  setupRecognizer();
+  refreshTTSStatus();
+  updateScore();
+  cdLiveEl.textContent = "关闭";
+  progressEl.textContent = "练习";
+  setFeedback("FUTT的SCHUMANN准备开始", "点“开始10题闯关”，或直接点“下一题”练习。", "neutral");
+
+  // 先给练习模式出第一题
+  makeQuestion();
+
+  // 额外：第一次点击页面尝试刷新 voice（提高成功率）
+  window.addEventListener("pointerdown", () => refreshTTSStatus(), { once: true });
+})();
+</script>
+</body>
+</html>
